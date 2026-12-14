@@ -1763,27 +1763,27 @@ def draw_ratio_heatmaps(table, ratio, out_dir, delta_P, gammas, metrics):
     :return:        None. Writes a PNG figure to "out_dir".
     """
     selected = table[table["ratio"] == ratio]
-    fig, axes = plt.subplots(2, 2, figsize=(6.8, 5.5), layout="constrained")
+    fig, axes = plt.subplots(2, 2, figsize=(8.4, 7.0), layout="constrained")
 
     for i, (ax, metric) in enumerate(zip(axes.flat, metrics)):
         grid = (selected.pivot(index="P", columns="gamma", values=f"{metric}_mean").reindex(index=delta_P, columns=gammas).to_numpy(dtype=float))
         cmap = plt.get_cmap("viridis").copy()
         cmap.set_bad("lightgray")
         image = ax.imshow(grid, cmap=cmap, aspect="equal")
-        ax.set_title(metric, fontsize=10)
+        ax.set_title(metric, fontsize=13)
         ax.set_xticks(range(len(gammas)), [f"{g:g}" for g in gammas])
         ax.set_yticks(range(len(delta_P)))
-        ax.tick_params(axis="both", labelsize=8, length=2, pad=2)
+        ax.tick_params(axis="both", labelsize=10, length=2, pad=2)
         if i % 2 == 0:
             ax.set_yticklabels([f"{p:g}" for p in delta_P])
-            ax.set_ylabel(r"$\Delta_P$", fontsize=9)
+            ax.set_ylabel(r"$\Delta_P$", fontsize=11)
         else:
             ax.set_yticklabels([])
         if i >= 2:
-            ax.set_xlabel(r"$\gamma$", fontsize=9)
-        fig.colorbar(image, ax=ax, fraction=0.047, pad=0.025).ax.tick_params(labelsize=7)
+            ax.set_xlabel(r"$\gamma$", fontsize=11)
+        fig.colorbar(image, ax=ax, fraction=0.047, pad=0.025).ax.tick_params(labelsize=9)
 
-    fig.savefig(out_dir + f"heatmaps_ratio_{ratio}.png", dpi=300)
+    fig.savefig(out_dir + f"heatmaps_ratio_{ratio}.png", bbox_inches="tight")
     plt.close(fig)
 
 def sensitive_analysis(delta_P, P_Q_Ratio, gammas, metrics, out_dir):
