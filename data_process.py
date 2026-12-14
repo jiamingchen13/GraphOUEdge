@@ -1264,12 +1264,13 @@ def worker(arg):
     """
     _data, test_data_, TICKERS, R_L, P_, Q_, forecast_step, C, gamma, p, i = arg
 
-    # Generate a random Erdős-Rényi graph with seed i for reproducibility
-    A = nx.to_numpy_array(nx.erdos_renyi_graph(len(TICKERS), p, seed=i))
-
-    # Skip empty graphs (no edges → no network structure to exploit)
-    if np.all(A == 0):
-        return None
+    # Generate a random (connected) Erdős-Rényi graph with seed i for reproducibility
+    while True:
+        graph = nx.erdos_renyi_graph(len(TICKERS), p, seed=i)
+        if nx.is_connected(graph):
+            A = nx.to_numpy_array(graph)
+            break
+        i += 10000
 
     # Derive edge-level line graph structure from node-level adjacency
     Adj = adj_to_line_graph(A, TICKERS)
