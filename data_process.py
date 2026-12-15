@@ -1693,7 +1693,7 @@ def model_sensitive_single(args):
 
     return index_, trpo_row, fapo_row, RMSE_row, direction_row, comp_row
 
-def model_sensitive(data, test_size, jump_times_all, adj_sim, forecast_step, Delta_P, P_Q_ratio, gamma, scenario):
+def model_sensitive(data, test_size, jump_times_all, adj_sim, forecast_step, Delta_P, P_Q_ratio, gamma, scenario, thres):
     """
     Evaluate all metrics on grOU models across all Monte Carlo replicates in parallel.
 
@@ -1708,6 +1708,7 @@ def model_sensitive(data, test_size, jump_times_all, adj_sim, forecast_step, Del
     :param P_Q_ratio:      Ratio of fine-grid to coarse-grid step sizes, int
     :param gamma:          Critical region hyperparameter, float
     :param scenario:       Simulation scenario name (used for output directory), str
+    :param thres:          Mask for numerial failure and outlier, float
     :return:               None. Saves 'rmse_{label}.npy', 'dir_{label}.npy',
                            'time_{label}.npy' to the scenario output directory.
     """
@@ -1730,7 +1731,7 @@ def model_sensitive(data, test_size, jump_times_all, adj_sim, forecast_step, Del
         for idx, trpo_row, fapo_row, rmse_row, dir_row, comp_row in pool.imap_unordered(model_sensitive_single, args_list):
             trpo[idx] = trpo_row
             fapo[idx] = fapo_row
-            RMSE[idx] = rmse_row
+            RMSE[idx] = rmse_row if rmse_row < thres else np.nan
             direction_acc[idx] = dir_row
             comp_time[idx] = comp_row
 
