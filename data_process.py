@@ -46,11 +46,12 @@ price increments to reduce microstructure noise before computing covariance:
 --------------------------------------------------------------------------------
 Functions for constructing and manipulating the edge-indexed network structure:
 
-  - adjacency_matrices:  Compute r-stage adjacency matrices A^{(1)},...,A^{(n)}
-  - edge_weight:         Compute normalized edge weights W^{(r)} from adjacency
-  - adj_to_line_graph:   Convert a node-level adjacency matrix to a line graph
-                         (edge-level adjacency matrix B = M^T M, where M is the
-                         incidence matrix), returning edge labels and B
+  - adjacency_matrices:         Compute r-stage adjacency matrices A^{(1)},...,A^{(n)}
+  - edge_weight:                Compute normalized edge weights W^{(r)} from adjacency
+  - adj_to_line_graph:          Convert a node-level adjacency matrix to a line graph
+                                (edge-level adjacency matrix B = M^T M, where M is the
+                                incidence matrix), returning edge labels and B
+  - plot_covariance_history:    Plot realized covariance dynamics with a clipped color scale.
 
 --------------------------------------------------------------------------------
 4. Forecasting Models (Section 4.2)
@@ -130,6 +131,7 @@ import heapq
 import networkx as nx
 import pandas as pd
 import matplotlib.pyplot as plt
+from matplotlib.colors import Normalize, TwoSlopeNorm
 from scipy.stats import gaussian_kde
 from numpy.lib.stride_tricks import sliding_window_view
 from multiprocessing import Pool
@@ -665,6 +667,63 @@ def adj_to_line_graph(adj, TICKERS):
     B = M.T @ M
     np.fill_diagonal(B, 0)
     return [B, edges_]
+
+def plot_covariance_history(df, percentiles: tuple[float, float] = (2, 98), outdir: str = './data/LOBSTERdata/output/train/aggregate/'):
+    """Plot realized covariance with a shared percentile-clipped color scale.
+
+    :param covariance_df: Rows indexed by timestamps.
+    :param percentiles: Global display-color limits.
+    :param outdir: Directory to save the figure.
+    """
+
+    # Keep covariance pair
+    keep = []
+    for column in df.columns:
+        first, second = column.rsplit("_", 1)
+        if first != second:
+            keep.append(column)
+
+    values = df[keep].to_numpy(dtype=float)
+
+    # Reverse the row order: most recent observation appears at the top.
+    values = values[::-1]
+    dates = df.index[::-1]
+    vmin, vmax = np.percentile(values, percentiles)
+    if vmin < 0 < vmax:
+        norm = TwoSlopeNorm(vmin=vmin, vcenter=0, vmax=vmax)
+        cmap = plt.get_cmap("RdBu_r").copy()
+    else:
+        norm = Normalize(vmin=vmin, vmax=vmax)
+        cmap = plt.get_cmap("viridis").copy()
+    cmap.set_bad("lightgray")
+
+    fig, ax = plt.subplots(figsize=(8, 4), layout="constrained")
+    image = ax.imshow(np.ma.masked_invalid(values), aspect="auto", origin="upper", interpolation="nearest", cmap=cmap, norm=norm)
+
+    # Numbered pair labels remain readable even for a large edge set.
+    n_pairs = len(keep)
+    step = max(1, int(np.ceil(n_pairs / 10)))
+    positions = np.arange(0, n_pairs, step)
+    ax.set_xticks(positions, [str(i + 1) for i in positions])
+    ax.set_xlabel("Asset Pair", fontsize=12)
+
+    # Pick actual observations in distinct calendar months, then spread labels out.
+    months = dates.to_period("M")
+    first_in_month = np.flatnonzero(~months.duplicated())
+    tick_ix = np.unique(np.linspace(0, len(first_in_month) - 1, min(8, len(first_in_month)), dtype=int))
+
+    y_positions = first_in_month[tick_ix]
+    ax.set_yticks(y_positions, dates[y_positions].strftime("%Y-%m"))
+    ax.set_ylabel("Time (most recent at top)", fontsize=12)
+    ax.tick_params(labelsize=10)
+    ax.set_title("Evolution of cross-asset covariances", fontsize=14)
+    cbar = fig.colorbar(image, ax=ax, label="Covariance",
+                    extend="both" if np.any((values < vmin) | (values > vmax)) else "neither")
+    if vmin < 0 < vmax:
+        cbar.set_ticks(sorted(set([vmin, 0, vmax])))
+
+    plt.savefig(outdir + 'cov_heatmap.eps', bbox_inches="tight")
+    plt.show()
 
 # ============================================================
 # FORECASTING MODELS
