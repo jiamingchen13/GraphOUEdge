@@ -668,7 +668,9 @@ def adj_to_line_graph(adj, TICKERS):
     np.fill_diagonal(B, 0)
     return [B, edges_]
 
-def plot_covariance_history(df, percentiles: tuple[float, float] = (2, 98), outdir: str = './data/LOBSTERdata/output/train/aggregate/'):
+def plot_covariance_history(df, percentiles: tuple[float, float] = (2, 98),
+                            outdir: str = './data/LOBSTERdata/output/train/aggregate/'):
+
     """Plot realized covariance with a shared percentile-clipped color scale.
 
     :param covariance_df: Rows indexed by timestamps.

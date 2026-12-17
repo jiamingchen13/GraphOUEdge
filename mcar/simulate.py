@@ -163,7 +163,7 @@ def MCAR_Q(QQ: np.ndarray) -> np.ndarray:
 
     return Q_QQ
 
-def Q_QQ_inverse(Q_QQ: np.ndarray, K: int) -> np.ndarray:
+def Q_QQ_inverse(Q_QQ: np.ndarray, K: int, lam: float = 1e-8) -> np.ndarray:
     """
     Compute the inverse of the MCAR companion matrix Q analytically.
 
@@ -182,6 +182,7 @@ def Q_QQ_inverse(Q_QQ: np.ndarray, K: int) -> np.ndarray:
 
     :param Q_QQ: MCAR companion matrix, (pd, pd) np.ndarray
     :param K:    Dimension of each block (number of edges/components), int
+    :param lam:  Regularization parameter, float
     :return Q_inv: Inverse of the companion matrix, (pd, pd) np.ndarray
     """
     p = Q_QQ.shape[0] // K
@@ -202,7 +203,7 @@ def Q_QQ_inverse(Q_QQ: np.ndarray, K: int) -> np.ndarray:
     try:
         Q_inv[0:K, (p - 1) * K:p * K] = np.linalg.solve(last_row_blocks[0], np.eye(K))
     except:
-        Q_inv[0:K, (p - 1) * K:p * K] = np.linalg.solve(last_row_blocks[0] + 1e-8 * np.eye(K), np.eye(K))
+        Q_inv[0:K, (p - 1) * K:p * K] = np.linalg.solve(last_row_blocks[0] + lam * np.eye(K), np.eye(K))
 
     # ---- Lower block rows: identity blocks on the first subdiagonal ----
     # Q^{-1}[i*K:(i+1)*K, (i-1)*K:i*K] = I_K  for i = 1, ..., p-1
